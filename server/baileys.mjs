@@ -192,7 +192,7 @@ export function getWhatsAppStatus() {
 }
 
 export async function connectWhatsApp() {
-  if (status === 'connecting' || status === 'connected') {
+  if (status === 'connecting' || status === 'connected' || status === 'qr') {
     return getWhatsAppStatus();
   }
   fs.mkdirSync(AUTH_DIR, { recursive: true });

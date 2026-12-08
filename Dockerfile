@@ -31,7 +31,6 @@ COPY --from=build --chown=node:node /app/package.json ./package.json
 COPY --from=build --chown=node:node /app/server ./server
 COPY --from=build --chown=node:node /app/dist ./dist
 RUN mkdir -p /app/data && chown node:node /app/data
-VOLUME ["/app/data"]
 EXPOSE 4180
 USER node
 HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
