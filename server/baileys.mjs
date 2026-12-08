@@ -20,9 +20,22 @@ export function rememberJid(phone, jid) {
   );
 }
 
+// Número digitado no formato nacional (DDD + número, 10 ou 11 dígitos) ganha o código do país.
+// Sem isso "61993349560" ia para +61 (Austrália) e a mensagem não saía.
+// DEFAULT_COUNTRY_CODE muda o país (padrão 55, Brasil); vazio desliga.
+const DEFAULT_COUNTRY_CODE = (process.env.DEFAULT_COUNTRY_CODE ?? '55').replace(/\D/g, '');
+export function withCountryCode(phone) {
+  const clean = String(phone || '').replace(/\D/g, '');
+  if (DEFAULT_COUNTRY_CODE && (clean.length === 10 || clean.length === 11) && !clean.startsWith('0')) {
+    return DEFAULT_COUNTRY_CODE + clean;
+  }
+  return clean;
+}
+
 export function jidForPhone(phone) {
   const clean = String(phone || '').replace(/\D/g, '');
-  return db.prepare('SELECT jid FROM wa_jids WHERE phone = ?').get(clean)?.jid || `${clean}@s.whatsapp.net`;
+  const known = db.prepare('SELECT jid FROM wa_jids WHERE phone = ?').get(clean)?.jid;
+  return known || `${withCountryCode(clean)}@s.whatsapp.net`;
 }
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));

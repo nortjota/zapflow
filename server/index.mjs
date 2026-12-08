@@ -22,7 +22,7 @@ import {
   generateProposalForContact,
 } from './ai.mjs';
 import { NICHE_PACKS, queryDataJudProcess, auditLeadWebsite, runNutriAssessment } from './packs.mjs';
-import { connectWhatsApp, disconnectWhatsApp, resumeSavedSession, sendWhatsAppAudio } from './baileys.mjs';
+import { connectWhatsApp, disconnectWhatsApp, resumeSavedSession, sendWhatsAppAudio, withCountryCode } from './baileys.mjs';
 import {
   sendWhatsAppTextUnified as sendWhatsAppText,
   getWhatsAppStatusUnified as getWhatsAppStatus,
@@ -948,7 +948,7 @@ app.post('/api/contacts', (req, res) => {
   if (!name || !phone) return res.status(400).json({ error: 'Nome e telefone são obrigatórios.' });
   const id = uid('cnt');
   const now = new Date().toISOString();
-  const cleanPhone = String(phone).replace(/\D/g, '') || phone;
+  const cleanPhone = withCountryCode(phone) || phone;
   try {
     db.prepare(
       'INSERT INTO contacts (id, name, phone, stage, niche, deal_value, dossier_json, last_message_at, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'
