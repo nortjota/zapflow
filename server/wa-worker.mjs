@@ -135,12 +135,41 @@ function falhou(err) {
   setTimeout(() => process.exit(1), 50);
 }
 
+// Celular brasileiro: em muitos DDDs o WhatsApp registra o número sem o 9 da frente
+// (ex.: 55 61 9334-9560, não 55 61 99334-9560). Pergunta ao WhatsApp qual existe antes de mandar.
+const jidsConferidos = new Map();
+function formasDoJid(jid) {
+  const [num, dominio] = String(jid).split('@');
+  if (dominio !== 's.whatsapp.net') return [jid];
+  const formas = [num];
+  if (/^55[1-9][1-9]9[6-9]\d{7}$/.test(num)) formas.push(num.slice(0, 4) + num.slice(5));
+  else if (/^55[1-9][1-9][6-9]\d{7}$/.test(num)) formas.push(`${num.slice(0, 4)}9${num.slice(4)}`);
+  return formas.map((f) => `${f}@s.whatsapp.net`);
+}
+async function jidQueExiste(jid) {
+  const formas = formasDoJid(jid);
+  if (formas.length === 1 || !sock?.onWhatsApp) return jid;
+  if (jidsConferidos.has(jid)) return jidsConferidos.get(jid);
+  for (const forma of formas) {
+    try {
+      const [r] = (await sock.onWhatsApp(forma)) || [];
+      if (r?.exists) {
+        jidsConferidos.set(jid, r.jid || forma);
+        return r.jid || forma;
+      }
+    } catch {
+      return jid; // sem resposta do WhatsApp: tenta como veio
+    }
+  }
+  return jid;
+}
+
 process.on('message', async (cmd) => {
   if (cmd?.tipo === 'enviar') {
     try {
       // O áudio atravessa o canal entre processos como bytes: volta a ser Buffer aqui.
       const conteudo = cmd.conteudo?.audio ? { ...cmd.conteudo, audio: Buffer.from(cmd.conteudo.audio) } : cmd.conteudo;
-      const r = await enviarComoGente(cmd.jid, conteudo, cmd.digitacao ?? 0, cmd.presenca || 'composing');
+      const r = await enviarComoGente(await jidQueExiste(cmd.jid), conteudo, cmd.digitacao ?? 0, cmd.presenca || 'composing');
       lembrarEnviada(r);
       avisar({ tipo: 'resposta', id: cmd.id, ok: true, waId: r?.key?.id || null });
     } catch (err) {
