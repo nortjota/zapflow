@@ -123,8 +123,18 @@ async function conectar() {
         }
         if (!midia) continue;
       }
-      // Contas novas chegam como @lid: o número real vem em senderPn.
-      const pnJid = remoteJid.endsWith('@lid') ? m.key.senderPn || remoteJid : remoteJid;
+      // Contas novas chegam como @lid. O número real vem em remoteJidAlt (Baileys 7; no 6 era senderPn)
+      // ou no mapa LID → número que o Baileys 7 mantém.
+      let pnJid = remoteJid;
+      if (remoteJid.endsWith('@lid')) {
+        pnJid = m.key.remoteJidAlt || m.key.senderPn || '';
+        if (!pnJid) {
+          try {
+            pnJid = (await sock.signalRepository?.lidMapping?.getPNForLID?.(remoteJid)) || '';
+          } catch {}
+        }
+        if (!pnJid) pnJid = remoteJid;
+      }
       avisar({ tipo: 'entrada', remoteJid, telefone: pnJid.replace(/[:@].+$/, ''), lid: pnJid.endsWith('@lid'), nome: m.pushName, texto, waId: m.key.id, midia });
     }
   });
