@@ -65,7 +65,7 @@ async function conectar() {
   try {
     version = (await fetchLatestBaileysVersion()).version;
   } catch {}
-  sock = makeWASocket({ version, auth: state, printQRInTerminal: false, logger: pino({ level: 'silent' }), browser: ['ZapFlow OS', 'Chrome', '1.0.0'], syncFullHistory: false });
+  sock = makeWASocket({ version, auth: state, printQRInTerminal: false, logger: pino({ level: process.env.WA_LOG_LEVEL || 'silent' }), browser: ['ZapFlow OS', 'Chrome', '1.0.0'], syncFullHistory: false });
   sock.ev.on('creds.update', saveCreds);
 
   sock.ev.on('connection.update', async ({ connection, lastDisconnect, qr }) => {
@@ -173,6 +173,9 @@ process.on('message', async (cmd) => {
       lembrarEnviada(r);
       avisar({ tipo: 'resposta', id: cmd.id, ok: true, waId: r?.key?.id || null });
     } catch (err) {
+      // Sem isso o motivo real do WhatsApp (ex.: "bad-request") some e não dá para investigar.
+      const detalhe = err?.data ?? err?.output?.payload ?? null;
+      console.error('[wa-worker] envio falhou:', cmd.jid, err?.message || String(err), detalhe ? JSON.stringify(detalhe).slice(0, 500) : '', String(err?.stack || '').split('\n').slice(1, 6).join(' | '));
       avisar({ tipo: 'resposta', id: cmd.id, ok: false, erro: err?.message || String(err) });
     }
   }
